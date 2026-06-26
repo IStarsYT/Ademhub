@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local LocalPlayer = Players.LocalPlayer
 local UserInputService = game:GetService("UserInputService")
+local VirtualUser = game:GetService("VirtualUser") -- ƏLAVƏ OLUNDU
 
 --// GUI Oluştur
 local gui = Instance.new("ScreenGui", game.CoreGui)
@@ -272,3 +273,25 @@ AutoKillBossPanel.Position = UDim2.new(0, 10, 0, 335)
 AutoKillBossPanel.Visible = false
 AutoKillBossPanel.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
 AutoKillBossBtn.MouseButton1Click:Connect(function() AutoKillBossPanel.Visible = not AutoKillBossPanel.Visible end)
+
+--// ANTI-AFK ƏLAVƏSİ (Sənin koduna toxunulmadan)
+local AntiAFKBtn = Instance.new("TextButton", MainFrame)
+AntiAFKBtn.Size = UDim2.new(1, -20, 0, 30)
+AntiAFKBtn.Position = UDim2.new(0, 10, 0, 380)
+AntiAFKBtn.BackgroundColor3 = Color3.fromRGB(0, 100, 0)
+AntiAFKBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+AntiAFKBtn.Text = "Anti-AFK: OFF"
+AntiAFKBtn.Font = Enum.Font.SourceSansBold
+AntiAFKBtn.TextSize = 18
+local antiAFK = false
+AntiAFKBtn.MouseButton1Click:Connect(function()
+    antiAFK = not antiAFK
+    AntiAFKBtn.Text = "Anti-AFK: " .. (antiAFK and "ON" or "OFF")
+end)
+
+LocalPlayer.Idled:Connect(function()
+    if antiAFK then
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new(0,0))
+    end
+end)
