@@ -1,26 +1,47 @@
---// Servisler
+--// Servisleri Təhlükəsiz Çağırma
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local LocalPlayer = Players.LocalPlayer
 local UserInputService = game:GetService("UserInputService")
-local VirtualUser = game:GetService("VirtualUser") -- ƏLAVƏ OLUNDU
 
---// GUI Oluştur
-local gui = Instance.new("ScreenGui", game.CoreGui)
+local VirtualUser = nil
+pcall(function() VirtualUser = game:GetService("VirtualUser") end)
+
+local VirtualInputManager = nil
+pcall(function() VirtualInputManager = game:GetService("VirtualInputManager") end)
+
+--// GUI üçün Bloklanmayan Ən Təhlükəsiz Yeri Tapmaq
+local parentGui = nil
+if gethui then
+    pcall(function() parentGui = gethui() end)
+end
+if not parentGui then
+    pcall(function() parentGui = LocalPlayer:WaitForChild("PlayerGui", 5) end)
+end
+if not parentGui then
+    pcall(function() parentGui = game:GetService("CoreGui") end)
+end
+
+--// ScreenGui Yaradılması (İkinci arqument tamamilə silindi)
+local gui = Instance.new("ScreenGui")
 gui.Name = "AdemHub"
 gui.ResetOnSpawn = false
+gui.Parent = parentGui
 
 --// Ana Frame
-local MainFrame = Instance.new("Frame", gui)
-MainFrame.Size = UDim2.new(0, 260, 0, 420)
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 260, 0, 460)
 MainFrame.Position = UDim2.new(0.1, 0, 0.1, 0)
 MainFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 MainFrame.BorderSizePixel = 1
 MainFrame.BorderColor3 = Color3.fromRGB(255, 255, 255)
 MainFrame.Active = true
+MainFrame.Parent = gui
 
---// Başlık (AdemHub)
-local Title = Instance.new("TextButton", MainFrame)
+--// Başlıq (AdemHub)
+local Title = Instance.new("TextButton")
+Title.Name = "Title"
 Title.Size = UDim2.new(1, 0, 0, 30)
 Title.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
 Title.Text = "AdemHub"
@@ -29,24 +50,28 @@ Title.Font = Enum.Font.SourceSansBold
 Title.TextSize = 22
 Title.AutoButtonColor = false
 Title.ZIndex = 2
+Title.Parent = MainFrame
 
---// X Düyməsi (Silmək üçün)
-local CloseBtn = Instance.new("TextButton", Title)
+--// X Düyməsi (Bağlamaq üçün)
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Name = "CloseBtn"
 CloseBtn.Size = UDim2.new(0, 30, 1, 0)
 CloseBtn.Position = UDim2.new(1, -30, 0, 0)
 CloseBtn.Text = "X"
 CloseBtn.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
 CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.ZIndex = 3
+CloseBtn.Parent = Title
 CloseBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
 
---// K Düyməsi (Gizlətmək üçün)
+--// K Düyməsi ilə Gizlət/Aç
 UserInputService.InputBegan:Connect(function(input, gpe)
 	if not gpe and input.KeyCode == Enum.KeyCode.K then
 		MainFrame.Visible = not MainFrame.Visible
 	end
 end)
 
---// Sürüklenebilirlik
+--// Sürükləmə Sistemi (Drag)
 local dragging = false
 local dragStartPos = nil
 local dragMouseStartPos = nil
@@ -73,11 +98,12 @@ UserInputService.InputEnded:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end
 end)
 
---// KODUN QALAN HİSSƏSİ (Orijinal funksiyalar)
-local buttonsToToggle = {}
+------------------------------------------------------------------------
+--// FUNKSİYA DÜYMƏLƏRİ
+------------------------------------------------------------------------
 
 --// Auto Click
-local AutoClickBtn = Instance.new("TextButton", MainFrame)
+local AutoClickBtn = Instance.new("TextButton")
 AutoClickBtn.Size = UDim2.new(1, -20, 0, 40)
 AutoClickBtn.Position = UDim2.new(0, 10, 0, 40)
 AutoClickBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
@@ -85,7 +111,7 @@ AutoClickBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 AutoClickBtn.Text = "Auto Click: OFF"
 AutoClickBtn.Font = Enum.Font.SourceSansBold
 AutoClickBtn.TextSize = 20
-table.insert(buttonsToToggle, AutoClickBtn)
+AutoClickBtn.Parent = MainFrame
 
 local autoClick = false
 AutoClickBtn.MouseButton1Click:Connect(function()
@@ -94,8 +120,7 @@ AutoClickBtn.MouseButton1Click:Connect(function()
 end)
 
 task.spawn(function()
-	while true do
-		task.wait(0)
+	while task.wait(0) do
 		if autoClick then
 			local tool = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Tool")
 			if tool and tool.Activate then pcall(function() tool:Activate() end) end
@@ -104,7 +129,7 @@ task.spawn(function()
 end)
 
 --// Open Buy GUI
-local TPBuyBtn = Instance.new("TextButton", MainFrame)
+local TPBuyBtn = Instance.new("TextButton")
 TPBuyBtn.Size = UDim2.new(1, -20, 0, 40)
 TPBuyBtn.Position = UDim2.new(0, 10, 0, 90)
 TPBuyBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
@@ -112,17 +137,17 @@ TPBuyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 TPBuyBtn.Text = "Open Buy GUI"
 TPBuyBtn.Font = Enum.Font.SourceSansBold
 TPBuyBtn.TextSize = 20
-table.insert(buttonsToToggle, TPBuyBtn)
+TPBuyBtn.Parent = MainFrame
 
 TPBuyBtn.MouseButton1Click:Connect(function()
-	local gui = LocalPlayer:FindFirstChild("PlayerGui")
-	if gui and gui:FindFirstChild("Main_Gui") and gui.Main_Gui:FindFirstChild("UpgradeMenu_Frame") then
-		gui.Main_Gui.UpgradeMenu_Frame.Visible = true
+	local pgui = LocalPlayer:FindFirstChild("PlayerGui")
+	if pgui and pgui:FindFirstChild("Main_Gui") and pgui.Main_Gui:FindFirstChild("UpgradeMenu_Frame") then
+		pgui.Main_Gui.UpgradeMenu_Frame.Visible = true
 	end
 end)
 
 --// Auto Sell
-local AutoSellBtn = Instance.new("TextButton", MainFrame)
+local AutoSellBtn = Instance.new("TextButton")
 AutoSellBtn.Size = UDim2.new(1, -20, 0, 40)
 AutoSellBtn.Position = UDim2.new(0, 10, 0, 140)
 AutoSellBtn.BackgroundColor3 = Color3.fromRGB(60, 30, 30)
@@ -130,7 +155,7 @@ AutoSellBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 AutoSellBtn.Text = "Auto Sell: OFF"
 AutoSellBtn.Font = Enum.Font.SourceSansBold
 AutoSellBtn.TextSize = 20
-table.insert(buttonsToToggle, AutoSellBtn)
+AutoSellBtn.Parent = MainFrame
 
 local autoSell = false
 AutoSellBtn.MouseButton1Click:Connect(function()
@@ -139,11 +164,10 @@ AutoSellBtn.MouseButton1Click:Connect(function()
 end)
 
 task.spawn(function()
-	while true do
-		task.wait(0.7)
+	while task.wait(0.7) do
 		if autoSell then
-			local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
-			local hrp = char:FindFirstChild("HumanoidRootPart")
+			local char = LocalPlayer.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
 			local target = workspace:FindFirstChild("EffectStorage")
 			if target and target:FindFirstChild("Mark01") and hrp then
 				hrp.CFrame = hrp.CFrame + Vector3.new(0, 0, 30)
@@ -154,8 +178,81 @@ task.spawn(function()
 	end
 end)
 
+--// Boss Area Teleporter
+local BossBtn = Instance.new("TextButton")
+BossBtn.Size = UDim2.new(1, -20, 0, 40)
+BossBtn.Position = UDim2.new(0, 10, 0, 190)
+BossBtn.BackgroundColor3 = Color3.fromRGB(120, 0, 0)
+BossBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+BossBtn.Text = "Boss Area Teleporter"
+BossBtn.Font = Enum.Font.SourceSansBold
+BossBtn.TextSize = 20
+BossBtn.Parent = MainFrame
+
+-- Boss Paneli
+local BossFrame = Instance.new("Frame")
+BossFrame.Size = UDim2.new(0, 260, 0, 350)
+BossFrame.Position = UDim2.new(0.35, 0, 0.1, 0)
+BossFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+BossFrame.BorderSizePixel = 1
+BossFrame.BorderColor3 = Color3.fromRGB(255, 255, 255)
+BossFrame.Visible = false
+BossFrame.Parent = gui
+
+BossBtn.MouseButton1Click:Connect(function() BossFrame.Visible = not BossFrame.Visible end)
+
+local Scroll = Instance.new("ScrollingFrame")
+Scroll.Size = UDim2.new(1, 0, 1, 0)
+Scroll.CanvasSize = UDim2.new(0, 0, 0, 600)
+Scroll.BackgroundTransparency = 1
+Scroll.Parent = BossFrame
+
+local BossIsland = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Boss_Island")
+if BossIsland then
+	for i = 1, 15 do
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.new(1, -10, 0, 30)
+		btn.Position = UDim2.new(0, 5, 0, (i-1)*35)
+		btn.Text = "Teleport to Area "..i
+		btn.Parent = Scroll
+		btn.MouseButton1Click:Connect(function() 
+			local area = BossIsland:FindFirstChild(i < 10 and "Area0"..i or "Area"..tostring(i))
+			if area then
+				local floor = area:FindFirstChild((i == 4 and "Floor05") or (i == 5 and "Floor04") or ("Floor"..(i < 10 and "0"..i or i)))
+				if floor then 
+                    for _, obj in pairs(floor:GetDescendants()) do 
+                        if obj:IsA("BasePart") then 
+                            LocalPlayer.Character.HumanoidRootPart.CFrame = obj.CFrame + Vector3.new(0, 5, 0) 
+                            break 
+                        end 
+                    end 
+                end 
+			end
+		end)
+	end
+end
+
+--// Auto Kill Bosses
+local AutoKillBossBtn = Instance.new("TextButton")
+AutoKillBossBtn.Size = UDim2.new(1, -20, 0, 40)
+AutoKillBossBtn.Position = UDim2.new(0, 10, 0, 240)
+AutoKillBossBtn.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+AutoKillBossBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+AutoKillBossBtn.Text = "Auto Kill Bosses"
+AutoKillBossBtn.Font = Enum.Font.SourceSansBold
+AutoKillBossBtn.TextSize = 20
+AutoKillBossBtn.Parent = MainFrame
+
+local AutoKillBossPanel = Instance.new("ScrollingFrame")
+AutoKillBossPanel.Size = UDim2.new(1, -20, 0, 110)
+AutoKillBossPanel.Position = UDim2.new(0, 10, 0, 335)
+AutoKillBossPanel.Visible = false
+AutoKillBossPanel.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+AutoKillBossPanel.Parent = MainFrame
+AutoKillBossBtn.MouseButton1Click:Connect(function() AutoKillBossPanel.Visible = not AutoKillBossPanel.Visible end)
+
 --// Bring Sell Part
-local BringSellBtn = Instance.new("TextButton", MainFrame)
+local BringSellBtn = Instance.new("TextButton")
 BringSellBtn.Size = UDim2.new(1, -20, 0, 40)
 BringSellBtn.Position = UDim2.new(0, 10, 0, 290)
 BringSellBtn.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
@@ -163,7 +260,7 @@ BringSellBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 BringSellBtn.Text = "Bring Sell Part: OFF"
 BringSellBtn.Font = Enum.Font.SourceSansBold
 BringSellBtn.TextSize = 20
-table.insert(buttonsToToggle, BringSellBtn)
+BringSellBtn.Parent = MainFrame
 
 local bringSell = false
 local originalCFrame = nil
@@ -171,12 +268,14 @@ BringSellBtn.MouseButton1Click:Connect(function()
 	bringSell = not bringSell
 	BringSellBtn.Text = "Bring Sell Part: " .. (bringSell and "ON" or "OFF")
 	local detector = workspace:FindFirstChild("EffectStorage") and workspace.EffectStorage:FindFirstChild("Mark01") and workspace.EffectStorage.Mark01:FindFirstChild("Detector")
-	if detector then if originalCFrame == nil then originalCFrame = detector.CFrame end if not bringSell then detector.CFrame = originalCFrame end end
+	if detector then 
+        if originalCFrame == nil then originalCFrame = detector.CFrame end 
+        if not bringSell then detector.CFrame = originalCFrame end 
+    end
 end)
 
 task.spawn(function()
-	while true do
-		task.wait(2.5)
+	while task.wait(2.5) do
 		if bringSell then
 			local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
 			local detector = workspace:FindFirstChild("EffectStorage") and workspace.EffectStorage:FindFirstChild("Mark01") and workspace.EffectStorage.Mark01:FindFirstChild("Detector")
@@ -185,50 +284,8 @@ task.spawn(function()
 	end
 end)
 
---// Boss Area Teleporter
-local BossBtn = Instance.new("TextButton", MainFrame)
-BossBtn.Size = UDim2.new(1, -20, 0, 40)
-BossBtn.Position = UDim2.new(0, 10, 0, 190)
-BossBtn.BackgroundColor3 = Color3.fromRGB(120, 0, 0)
-BossBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-BossBtn.Text = "Boss Area Teleporter"
-BossBtn.Font = Enum.Font.SourceSansBold
-BossBtn.TextSize = 20
-table.insert(buttonsToToggle, BossBtn)
-
---// Boss Paneli (Qara)
-local BossFrame = Instance.new("Frame", gui)
-BossFrame.Size = UDim2.new(0, 260, 0, 350)
-BossFrame.Position = UDim2.new(0.35, 0, 0.1, 0)
-BossFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-BossFrame.Visible = false
-BossBtn.MouseButton1Click:Connect(function() BossFrame.Visible = not BossFrame.Visible end)
-
-local Scroll = Instance.new("ScrollingFrame", BossFrame)
-Scroll.Size = UDim2.new(1, 0, 1, 0)
-Scroll.CanvasSize = UDim2.new(0, 0, 0, 600)
-Scroll.BackgroundTransparency = 1
-
-local BossIsland = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Boss_Island")
-if BossIsland then
-	for i = 1, 15 do
-		local btn = Instance.new("TextButton", Scroll)
-		btn.Size = UDim2.new(1, -10, 0, 30)
-		btn.Position = UDim2.new(0, 5, 0, (i-1)*35)
-		btn.Text = "Teleport to Area "..i
-		btn.MouseButton1Click:Connect(function() 
-			-- Sənin orijinal teleport kodun
-			local area = BossIsland:FindFirstChild(i < 10 and "Area0"..i or "Area"..tostring(i))
-			if area then
-				local floor = area:FindFirstChild((i == 4 and "Floor05") or (i == 5 and "Floor04") or ("Floor"..(i < 10 and "0"..i or i)))
-				if floor then for _, obj in pairs(floor:GetDescendants()) do if obj:IsA("BasePart") then LocalPlayer.Character.HumanoidRootPart.CFrame = obj.CFrame + Vector3.new(0, 5, 0) break end end end
-			end
-		end)
-	end
-end
-
 --// Fast Animations
-local FastAnimBtn = Instance.new("TextButton", MainFrame)
+local FastAnimBtn = Instance.new("TextButton")
 FastAnimBtn.Size = UDim2.new(1, -20, 0, 40)
 FastAnimBtn.Position = UDim2.new(0, 10, 0, 340)
 FastAnimBtn.BackgroundColor3 = Color3.fromRGB(0, 120, 90)
@@ -236,7 +293,7 @@ FastAnimBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 FastAnimBtn.Text = "Fast Animations: OFF"
 FastAnimBtn.Font = Enum.Font.SourceSansBold
 FastAnimBtn.TextSize = 20
-table.insert(buttonsToToggle, FastAnimBtn)
+FastAnimBtn.Parent = MainFrame
 
 local fastAnim = false
 FastAnimBtn.MouseButton1Click:Connect(function() 
@@ -245,12 +302,12 @@ FastAnimBtn.MouseButton1Click:Connect(function()
 end)
 
 task.spawn(function()
-    while true do
-        task.wait(0)
+    while task.wait(0) do
         if fastAnim then
             local char = LocalPlayer.Character
-            if char then
-                for _, track in pairs(char:FindFirstChildOfClass("Humanoid"):GetPlayingAnimationTracks()) do
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if hum then
+                for _, track in pairs(hum:GetPlayingAnimationTracks()) do
                     if track.Speed ~= 2 then pcall(function() track:AdjustSpeed(2) end) end
                 end
             end
@@ -258,24 +315,8 @@ task.spawn(function()
     end
 end)
 
---// Auto Kill Bosses
-local AutoKillBossBtn = Instance.new("TextButton", MainFrame)
-AutoKillBossBtn.Size = UDim2.new(1, -20, 0, 40)
-AutoKillBossBtn.Position = UDim2.new(0, 10, 0, 240)
-AutoKillBossBtn.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
-AutoKillBossBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-AutoKillBossBtn.Text = "Auto Kill Bosses"
-table.insert(buttonsToToggle, AutoKillBossBtn)
-
-local AutoKillBossPanel = Instance.new("ScrollingFrame", MainFrame)
-AutoKillBossPanel.Size = UDim2.new(1, -20, 0, 110)
-AutoKillBossPanel.Position = UDim2.new(0, 10, 0, 335)
-AutoKillBossPanel.Visible = false
-AutoKillBossPanel.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
-AutoKillBossBtn.MouseButton1Click:Connect(function() AutoKillBossPanel.Visible = not AutoKillBossPanel.Visible end)
-
---// ANTI-AFK ƏLAVƏSİ (Sənin koduna toxunulmadan)
-local AntiAFKBtn = Instance.new("TextButton", MainFrame)
+--// ANTI-AFK Əlavəsi
+local AntiAFKBtn = Instance.new("TextButton")
 AntiAFKBtn.Size = UDim2.new(1, -20, 0, 30)
 AntiAFKBtn.Position = UDim2.new(0, 10, 0, 380)
 AntiAFKBtn.BackgroundColor3 = Color3.fromRGB(0, 100, 0)
@@ -283,15 +324,92 @@ AntiAFKBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 AntiAFKBtn.Text = "Anti-AFK: OFF"
 AntiAFKBtn.Font = Enum.Font.SourceSansBold
 AntiAFKBtn.TextSize = 18
+AntiAFKBtn.Parent = MainFrame
+
 local antiAFK = false
 AntiAFKBtn.MouseButton1Click:Connect(function()
     antiAFK = not antiAFK
     AntiAFKBtn.Text = "Anti-AFK: " .. (antiAFK and "ON" or "OFF")
 end)
 
-LocalPlayer.Idled:Connect(function()
-    if antiAFK then
-        VirtualUser:CaptureController()
-        VirtualUser:ClickButton2(Vector2.new(0,0))
+if VirtualUser then
+    LocalPlayer.Idled:Connect(function()
+        if antiAFK then
+            pcall(function()
+                VirtualUser:CaptureController()
+                VirtualUser:ClickButton2(Vector2.new(0,0))
+            end)
+        end
+    end)
+end
+
+------------------------------------------------------------------------
+--// 3 -> 1 SLOT SWAPPER DÜYMƏSİ (ƏN ALTA SAZLANDI)
+------------------------------------------------------------------------
+local SlotSwapBtn = Instance.new("TextButton")
+SlotSwapBtn.Size = UDim2.new(1, -20, 0, 35)
+SlotSwapBtn.Position = UDim2.new(0, 10, 0, 415)
+SlotSwapBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+SlotSwapBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+SlotSwapBtn.Text = "Slot Swap: OFF"
+SlotSwapBtn.Font = Enum.Font.SourceSansBold
+SlotSwapBtn.TextSize = 18
+SlotSwapBtn.Parent = MainFrame
+
+local slotSwap = false
+SlotSwapBtn.MouseButton1Click:Connect(function()
+    slotSwap = not slotSwap
+    SlotSwapBtn.Text = "Slot Swap: " .. (slotSwap and "ON" or "OFF")
+    if slotSwap then
+        SlotSwapBtn.BackgroundColor3 = Color3.fromRGB(0, 120, 0)
+    else
+        SlotSwapBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    end
+end)
+
+task.spawn(function()
+    while true do
+        if slotSwap then
+            local character = LocalPlayer.Character
+            local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+            
+            if character and humanoid then
+                if VirtualInputManager then
+                    -- Executor VirtualInputManager dəstəkləyirsə
+                    pcall(function()
+                        VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Three, false, game)
+                        task.wait(0.01)
+                        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Three, false, game)
+                    end)
+                    
+                    task.wait(0.02) 
+                    
+                    pcall(function()
+                        VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.One, false, game)
+                        task.wait(0.01)
+                        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.One, false, game)
+                    end)
+                else
+                    -- Alternativ Yol (VirtualInputManager işləməyəndə alətləri əllə dəyişmək üçün)
+                    local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
+                    if backpack then
+                        local tools = {}
+                        for _, item in ipairs(backpack:GetChildren()) do
+                            if item:IsA("Tool") then table.insert(tools, item) end
+                        end
+                        for _, item in ipairs(character:GetChildren()) do
+                            if item:IsA("Tool") then table.insert(tools, 1, item) end
+                        end
+                        
+                        if tools[3] then pcall(function() humanoid:EquipTool(tools[3]) end) end
+                        task.wait(0.05)
+                        if tools[1] then pcall(function() humanoid:EquipTool(tools[1]) end) end
+                    end
+                end
+            end
+            task.wait(2)
+        else
+            task.wait(0.2)
+        end
     end
 end)
