@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local LocalPlayer = Players.LocalPlayer
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")  -- Speed üçün əlavə edildi
 
 local VirtualUser = nil
 pcall(function() VirtualUser = game:GetService("VirtualUser") end)
@@ -22,7 +23,7 @@ if not parentGui then
     pcall(function() parentGui = game:GetService("CoreGui") end)
 end
 
---// ScreenGui Yaradılması (İkinci arqument tamamilə silindi)
+--// ScreenGui Yaradılması
 local gui = Instance.new("ScreenGui")
 gui.Name = "AdemHub"
 gui.ResetOnSpawn = false
@@ -31,7 +32,7 @@ gui.Parent = parentGui
 --// Ana Frame
 local MainFrame = Instance.new("Frame")
 MainFrame.Name = "MainFrame"
-MainFrame.Size = UDim2.new(0, 260, 0, 460)
+MainFrame.Size = UDim2.new(0, 260, 0, 520)  -- Speed üçün hündürlük artırıldı
 MainFrame.Position = UDim2.new(0.1, 0, 0.1, 0)
 MainFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 MainFrame.BorderSizePixel = 1
@@ -52,7 +53,7 @@ Title.AutoButtonColor = false
 Title.ZIndex = 2
 Title.Parent = MainFrame
 
---// X Düyməsi (Bağlamaq üçün)
+--// X Düyməsi
 local CloseBtn = Instance.new("TextButton")
 CloseBtn.Name = "CloseBtn"
 CloseBtn.Size = UDim2.new(0, 30, 1, 0)
@@ -71,7 +72,7 @@ UserInputService.InputBegan:Connect(function(input, gpe)
 	end
 end)
 
---// Sürükləmə Sistemi (Drag)
+--// Sürükləmə Sistemi
 local dragging = false
 local dragStartPos = nil
 local dragMouseStartPos = nil
@@ -315,7 +316,7 @@ task.spawn(function()
     end
 end)
 
---// ANTI-AFK Əlavəsi
+--// ANTI-AFK
 local AntiAFKBtn = Instance.new("TextButton")
 AntiAFKBtn.Size = UDim2.new(1, -20, 0, 30)
 AntiAFKBtn.Position = UDim2.new(0, 10, 0, 380)
@@ -344,7 +345,7 @@ if VirtualUser then
 end
 
 ------------------------------------------------------------------------
---// 3 -> 1 SLOT SWAPPER DÜYMƏSİ (ƏN ALTA SAZLANDI)
+--// 3 -> 1 SLOT SWAPPER
 ------------------------------------------------------------------------
 local SlotSwapBtn = Instance.new("TextButton")
 SlotSwapBtn.Size = UDim2.new(1, -20, 0, 35)
@@ -375,7 +376,6 @@ task.spawn(function()
             
             if character and humanoid then
                 if VirtualInputManager then
-                    -- Executor VirtualInputManager dəstəkləyirsə
                     pcall(function()
                         VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Three, false, game)
                         task.wait(0.01)
@@ -390,7 +390,6 @@ task.spawn(function()
                         VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.One, false, game)
                     end)
                 else
-                    -- Alternativ Yol (VirtualInputManager işləməyəndə alətləri əllə dəyişmək üçün)
                     local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
                     if backpack then
                         local tools = {}
@@ -412,4 +411,100 @@ task.spawn(function()
             task.wait(0.2)
         end
     end
+end)
+
+------------------------------------------------------------------------
+--// SPEED CHANGER (Ən Sürətli Versiya)
+------------------------------------------------------------------------
+local SpeedFrame = Instance.new("Frame")
+SpeedFrame.Name = "SpeedFrame"
+SpeedFrame.Size = UDim2.new(1, -20, 0, 50)
+SpeedFrame.Position = UDim2.new(0, 10, 0, 455)
+SpeedFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+SpeedFrame.BorderSizePixel = 1
+SpeedFrame.BorderColor3 = Color3.fromRGB(80, 80, 80)
+SpeedFrame.Parent = MainFrame
+
+local SpeedLabel = Instance.new("TextLabel")
+SpeedLabel.Size = UDim2.new(1, 0, 0, 20)
+SpeedLabel.BackgroundTransparency = 1
+SpeedLabel.Text = "Speed Changer (1-1000)"
+SpeedLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+SpeedLabel.Font = Enum.Font.SourceSansBold
+SpeedLabel.TextSize = 16
+SpeedLabel.Parent = SpeedFrame
+
+local SpeedBox = Instance.new("TextBox")
+SpeedBox.Size = UDim2.new(0.48, 0, 0, 25)
+SpeedBox.Position = UDim2.new(0, 0, 0, 22)
+SpeedBox.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+SpeedBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+SpeedBox.Text = "100"
+SpeedBox.Font = Enum.Font.SourceSans
+SpeedBox.TextSize = 18
+SpeedBox.ClearTextOnFocus = false
+SpeedBox.Parent = SpeedFrame
+
+local SpeedToggleBtn = Instance.new("TextButton")
+SpeedToggleBtn.Size = UDim2.new(0.48, 0, 0, 25)
+SpeedToggleBtn.Position = UDim2.new(0.52, 0, 0, 22)
+SpeedToggleBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+SpeedToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+SpeedToggleBtn.Text = "Speed: OFF"
+SpeedToggleBtn.Font = Enum.Font.SourceSansBold
+SpeedToggleBtn.TextSize = 18
+SpeedToggleBtn.Parent = SpeedFrame
+
+local customSpeedEnabled = false
+local currentSpeed = 100
+
+local function applySpeed(humanoid)
+    if humanoid and customSpeedEnabled then
+        humanoid.WalkSpeed = currentSpeed
+    end
+end
+
+SpeedBox.FocusLost:Connect(function()
+    local num = tonumber(SpeedBox.Text)
+    if num then
+        currentSpeed = math.clamp(num, 1, 1000)
+    end
+    SpeedBox.Text = tostring(currentSpeed)
+end)
+
+SpeedToggleBtn.MouseButton1Click:Connect(function()
+    customSpeedEnabled = not customSpeedEnabled
+    SpeedToggleBtn.Text = "Speed: " .. (customSpeedEnabled and "ON" or "OFF")
+    SpeedToggleBtn.BackgroundColor3 = customSpeedEnabled and Color3.fromRGB(0, 170, 0) or Color3.fromRGB(30, 30, 30)
+    
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if hum then applySpeed(hum) end
+end)
+
+-- Çox sürətli Heartbeat loop
+local heartbeatConn = RunService.Heartbeat:Connect(function()
+    if customSpeedEnabled then
+        local char = LocalPlayer.Character
+        if char then
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            if hum then
+                hum.WalkSpeed = currentSpeed
+            end
+        end
+    end
+end)
+
+-- Character respawn
+LocalPlayer.CharacterAdded:Connect(function(char)
+    task.wait(0.3)
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if hum and customSpeedEnabled then
+        hum.WalkSpeed = currentSpeed
+    end
+end)
+
+-- GUI bağlananda təmizlə
+gui.Destroying:Connect(function()
+    if heartbeatConn then heartbeatConn:Disconnect() end
 end)
